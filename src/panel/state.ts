@@ -30,6 +30,7 @@ import { getStashFiles } from '../git/stash';
 import { redactRemote, redactText } from '../git/redact';
 import { LOG_PAGE, countLog, queryLog } from '../git/log';
 import { findMerges } from '../git/mergeFinder';
+import { loadMergeSegments } from '../git/conflicts';
 import { mergeBase } from '../git/history';
 
 /** Tree of an empty repository: the left side of a root commit's diff. */
@@ -804,9 +805,9 @@ export class Store {
     const operation = this.state.repo?.operation;
     const current = operation?.kind === 'rebase' ? operation.current : this.state.head.branch ?? 'HEAD';
     const incoming = operation?.kind === 'rebase' ? operation.incoming : operation?.incoming ?? 'incoming';
-    const token = this.setView({ kind: 'merge', path: filePath, content: null, current, incoming });
-    const content = await getFileContent(this.repoPath, 'working-tree', filePath);
-    this.patchView(token, { content });
+    const token = this.setView({ kind: 'merge', path: filePath, segments: null, current, incoming });
+    const segments = await loadMergeSegments(this.repoPath, filePath);
+    this.patchView(token, { segments });
   }
 
   /** Re-reads a view whose content depends on the working tree. */

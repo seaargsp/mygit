@@ -135,6 +135,7 @@ Summary and description, author, committer when different, co-authors, full SHA,
 - Banners for merges, rebases and cherry-picks in progress, with Continue, Skip and Abort.
 - Conflicted files get their own section. Each can be resolved by taking the current side, taking the incoming side, or opening the merge tool.
 - The built-in merge tool shows both sides with per-hunk checkboxes above an editable output pane, with navigation between conflicts. Saving stages the file.
+- The merge tool builds conflicts with its own three-way merge of the base, current and incoming versions held in the index, independent of `merge.conflictStyle`. Changes made by one side, or identically by both, merge without a conflict. Lines both sides share at the edges of a conflict stay inside each side, so ticking both sides keeps every block whole (a function with its closing brace). Files added on both sides, deleted on one side, or binary fall back to the conflict markers in the working-tree file.
 - Conflicts can also go to VS Code's 3-way merge editor or to the `merge.tool` configured in Git.
 - `.orig` backups are deleted after resolution, unless that setting is off.
 

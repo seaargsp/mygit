@@ -743,6 +743,11 @@ Preferences → Commit → Merge Behavior → "Squash". Description: "When enabl
 
 - Opened by clicking a conflicted file.
 - Left: current branch side. Right: incoming side. Bottom: output editor.
+- Conflict computation: three-way line merge of index stages 1 (base), 2 (current) and 3 (incoming), read with `git ls-files -u` and `git cat-file blob`; the working-tree conflict markers and `merge.conflictStyle` are not used.
+  - Line diff: Myers diff of base against each side; pure insertions and deletions shift down while their first line equals the line after them, so an inserted function ends with its own closing brace.
+  - Merge: hunks from both diffs that overlap or touch in the base form one region. A region changed by one side, or identically by both, merges into common text; otherwise it is a conflict carrying the current, base and incoming lines.
+  - Taking both sides of a conflict concatenates whole blocks; braces stay balanced when each side's change was balanced.
+  - Fallback to parsing the working-tree markers: a stage is missing (added on both sides, deleted on one), a stage is binary, or a diff exceeds 4000 edits.
 - Per-conflict-hunk checkbox and per-line `+` to include lines in the output; selection order determines output order.
 - Arrow keys / arrow buttons move between conflicts.
 - Output pane is directly editable.

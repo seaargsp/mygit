@@ -7,10 +7,11 @@ import type { ResetMode, TodoEntry } from '../git/history';
 import type { RepoState } from '../git/repoState';
 import type { PullMode } from '../git/remote';
 import type { TargetConflicts } from '../git/conflicts';
+import type { MergeSegment } from '../git/diff3';
 import type { LogQuery, LogRow } from '../git/log';
 import type { MergeFinderResult } from '../git/mergeFinder';
 
-export type { DiffContext, PullMode, ResetMode, TodoEntry, IgnoreMode, LogQuery, LogRow, MergeFinderResult };
+export type { DiffContext, PullMode, ResetMode, TodoEntry, IgnoreMode, LogQuery, LogRow, MergeFinderResult, MergeSegment };
 
 export type MergeFinderState = { source: string; target: string; running: boolean; result: MergeFinderResult | null; error: string | null };
 
@@ -68,7 +69,7 @@ export type CentreView =
   | { kind: 'diff'; file: OpenFile; diff: FileDiff | null; context: DiffContext; fileView: FileViewContent | null }
   | { kind: 'history'; path: string; entries: HistoryEntry[] | null; selected: string | null; diff: FileDiff | null }
   | { kind: 'blame'; path: string; rev: string; lines: BlameLine[] | null }
-  | { kind: 'merge'; path: string; content: string | null; current: string; incoming: string }
+  | { kind: 'merge'; path: string; segments: MergeSegment[] | null; current: string; incoming: string }
   | { kind: 'rebase'; plan: RebasePlan }
   | {
     kind: 'log';

@@ -1,4 +1,6 @@
 import { runGit, runGitFull } from './gitService';
+import { getFileContent } from './diff';
+import { diff3Merge, parseConflicts, type MergeSegment } from './diff3';
 
 export type ConflictFile = { path: string; ranges: [number, number][] };
 export type TargetConflicts = { target: string; targetSha: string; files: ConflictFile[] };
@@ -59,4 +61,28 @@ export async function predictConflicts(repoPath: string, target: string): Promis
     files.push({ path: filePath, ranges: markerRanges(blob) });
   }
   return { target, targetSha, files };
+}
+
+/**
+ * Common and conflicting segments of a conflicted file for the merge tool. Built by a three-way merge
+ * of the base, ours and theirs versions in the index, so the conflict style git wrote into the working
+ * tree has no effect. Falls back to the conflict markers in the working-tree file when a version is
+ * missing (added on both sides, deleted on one), a version is binary, or the diff exceeds its limit.
+ */
+export async function loadMergeSegments(repoPath: string, filePath: string): Promise<MergeSegment[]> {
+  const listing = await runGit(repoPath, ['ls-files', '-u', '-z', '--', filePath]).catch(() => '');
+  const blobs = new Map<string, string>();
+  for (const entry of listing.split('\0')) {
+    const match = /^\d+ ([0-9a-f]+) ([123])\t/.exec(entry);
+    if (match) blobs.set(match[2], match[1]);
+  }
+  if (blobs.size === 3) {
+    const texts = await Promise.all(['1', '2', '3'].map(stage => runGit(repoPath, ['cat-file', 'blob', blobs.get(stage)!]).catch(() => null)));
+    if (texts.every(text => text !== null && !text.includes('\0'))) {
+      const [base, ours, theirs] = texts.map(text => text!.split('\n'));
+      const segments = diff3Merge(ours, base, theirs);
+      if (segments) return segments;
+    }
+  }
+  return parseConflicts(await getFileContent(repoPath, 'working-tree', filePath));
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { CentreView } from '../../panel/messages';
+import type { CentreView, MergeSegment } from '../../panel/messages';
 import type { Ctx } from '../lib/ui';
 import { Icon } from '../lib/icons';
 import { FileIcon } from '../components/FileIcon';
@@ -9,52 +9,10 @@ import { usePersisted } from '../lib/persist';
 import { FindBar } from '../components/FindBar';
 import { confirmDialog } from '../components/Dialog';
 
-type Segment =
-  | { kind: 'common'; lines: string[] }
-  | { kind: 'conflict'; ours: string[]; theirs: string[]; base: string[] | null };
-
-/** Splits a file with conflict markers (merge or diff3 style) into common and conflicting segments. */
-export function parseConflicts(content: string): Segment[] {
-  const lines = content.split('\n');
-  const segments: Segment[] = [];
-  let common: string[] = [];
-  let i = 0;
-  while (i < lines.length) {
-    if (!lines[i].startsWith('<<<<<<<')) {
-      common.push(lines[i]);
-      i += 1;
-      continue;
-    }
-    if (common.length > 0) segments.push({ kind: 'common', lines: common });
-    common = [];
-    const ours: string[] = [];
-    const theirs: string[] = [];
-    let base: string[] | null = null;
-    let side: 'ours' | 'base' | 'theirs' = 'ours';
-    i += 1;
-    while (i < lines.length && !lines[i].startsWith('>>>>>>>')) {
-      const line = lines[i];
-      if (side === 'ours' && line.startsWith('|||||||')) {
-        side = 'base';
-        base = [];
-      } else if (line.startsWith('=======') && side !== 'theirs') {
-        side = 'theirs';
-      } else if (side === 'ours') ours.push(line);
-      else if (side === 'base') base!.push(line);
-      else theirs.push(line);
-      i += 1;
-    }
-    i += 1;
-    segments.push({ kind: 'conflict', ours, theirs, base });
-  }
-  if (common.length > 0) segments.push({ kind: 'common', lines: common });
-  return segments;
-}
-
 /** Picked lines per conflict, in the order they were chosen. */
 type Pick = { side: 'ours' | 'theirs'; line: number };
 
-function outputOf(segments: Segment[], picks: Pick[][]): string {
+function outputOf(segments: MergeSegment[], picks: Pick[][]): string {
   let conflict = 0;
   const out: string[] = [];
   for (const segment of segments) {
@@ -69,7 +27,7 @@ function outputOf(segments: Segment[], picks: Pick[][]): string {
 }
 
 export function MergeTool({ ctx, view }: { ctx: Ctx; view: Extract<CentreView, { kind: 'merge' }> }) {
-  const segments = useMemo(() => (view.content === null ? [] : parseConflicts(view.content)), [view.content]);
+  const segments = useMemo(() => view.segments ?? [], [view.segments]);
   const conflictCount = segments.filter(segment => segment.kind === 'conflict').length;
   const [picks, setPicks] = useState<Pick[][]>([]);
   const [output, setOutput] = useState('');
@@ -106,7 +64,7 @@ export function MergeTool({ ctx, view }: { ctx: Ctx; view: Extract<CentreView, {
   }
 
   function toggleSide(conflict: number, side: 'ours' | 'theirs'): void {
-    const segment = segments.filter(entry => entry.kind === 'conflict')[conflict] as Extract<Segment, { kind: 'conflict' }>;
+    const segment = segments.filter(entry => entry.kind === 'conflict')[conflict] as Extract<MergeSegment, { kind: 'conflict' }>;
     const lines = side === 'ours' ? segment.ours : segment.theirs;
     setEdited(false);
     setPicks(prev => prev.map((list, index) => {
@@ -191,8 +149,8 @@ export function MergeTool({ ctx, view }: { ctx: Ctx; view: Extract<CentreView, {
           <button class="icon-btn" aria-label="Close merge tool" title="Close (Esc)" onClick={() => send(ctx, 'view:close', NONE)}><Icon name="close" /></button>
         </span>
       </div>
-      {finding && <FindBar root={panes} onClose={() => setFinding(false)} version={view.content} />}
-      {view.content === null ? <p class="diff__empty">Loading file…</p> : (
+      {finding && <FindBar root={panes} onClose={() => setFinding(false)} version={view.segments} />}
+      {view.segments === null ? <p class="diff__empty">Loading file…</p> : (
         <>
           <div class="merge__panes" ref={panes}>
             <div class="merge__pane">
