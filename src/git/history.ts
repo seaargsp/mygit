@@ -10,17 +10,19 @@ export type ResetMode = 'soft' | 'mixed' | 'hard';
 /** Continue commands must not open an editor: the prepared message is used as-is. */
 const NO_EDITOR = { GIT_EDITOR: 'true' };
 
+/** `-m 1` for a merge commit: its changes are taken relative to the first parent (the branch merged into). */
+async function mainlineArgs(repoPath: string, rev: string): Promise<string[]> {
+  const parents = (await runGit(repoPath, ['rev-list', '--parents', '-n', '1', END, rev])).trim().split(' ').slice(1);
+  return parents.length > 1 ? ['-m', '1'] : [];
+}
+
 /**
- * Reverts a commit with a new commit. A merge commit is reverted against its first parent (the
- * branch the merge was made on): the new commit removes the changes the merge brought in.
+ * Reverts a commit with a new commit. A merge commit is reverted against its first parent: the new
+ * commit removes the changes the merge brought in.
  */
 export async function revertCommit(repoPath: string, sha: string): Promise<void> {
   const rev = assertRev('commit', sha);
-  const parents = (await runGit(repoPath, ['rev-list', '--parents', '-n', '1', END, rev])).trim().split(' ').slice(1);
-  const args = ['revert', '--no-edit'];
-  if (parents.length > 1) args.push('-m', '1');
-  args.push(END, rev);
-  await runGit(repoPath, args);
+  await runGit(repoPath, ['revert', '--no-edit', ...(await mainlineArgs(repoPath, rev)), END, rev]);
 }
 
 export async function resetTo(repoPath: string, sha: string, mode: ResetMode | 'keep'): Promise<void> {
@@ -35,11 +37,13 @@ export async function mergeRef(repoPath: string, ref: string, opts: { squash: bo
   await runGit(repoPath, args, { env: NO_EDITOR });
 }
 
-export async function cherryPick(repoPath: string, sha: string, mainline?: number): Promise<void> {
-  const args = ['cherry-pick'];
-  if (mainline) args.push('-m', String(mainline));
-  args.push(END, assertRev('commit', sha));
-  await runGit(repoPath, args, { env: NO_EDITOR });
+/**
+ * Applies a commit onto HEAD. A merge commit is applied against its first parent: the new commit
+ * carries the changes the merge brought in.
+ */
+export async function cherryPick(repoPath: string, sha: string): Promise<void> {
+  const rev = assertRev('commit', sha);
+  await runGit(repoPath, ['cherry-pick', ...(await mainlineArgs(repoPath, rev)), END, rev], { env: NO_EDITOR });
 }
 
 /** `git rebase <onto> [branch]`, or `--onto <onto> <upstream> [branch]` for a commit range. */

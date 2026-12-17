@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { revertCommit } from '../src/git/history';
+import { cherryPick, revertCommit } from '../src/git/history';
 
 /** main: c0 - c1 - M (merge of feature: c0 - f1, which adds f.txt). */
 function makeRepo(): { dir: string; git: (...args: string[]) => string } {
@@ -47,6 +47,22 @@ describe('revertCommit', () => {
 
     expect(fs.readFileSync(path.join(dir, 'a.txt'), 'utf8')).toBe('a\n');
     expect(fs.existsSync(path.join(dir, 'f.txt'))).toBe(true);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe('cherryPick', () => {
+  it('applies a merge commit against its first parent without asking', async () => {
+    const { dir, git } = makeRepo();
+    const merge = git('rev-parse', 'HEAD');
+    git('checkout', '-q', '-b', 'other', 'HEAD^1^');
+
+    await cherryPick(dir, merge);
+
+    expect(git('rev-list', '--count', '--parents', 'HEAD^..HEAD')).toBe('1');
+    expect(git('rev-parse', 'HEAD^')).toBe(git('rev-parse', 'main^1^'));
+    expect(fs.readFileSync(path.join(dir, 'f.txt'), 'utf8')).toBe('f\n');
+    expect(fs.readFileSync(path.join(dir, 'a.txt'), 'utf8')).toBe('a\n');
     fs.rmSync(dir, { recursive: true, force: true });
   });
 });

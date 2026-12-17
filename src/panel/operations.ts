@@ -153,19 +153,6 @@ async function pushCurrent(store: Store, force: boolean): Promise<void> {
   }
 }
 
-async function chooseMainline(repoPath: string, sha: string, verb: string): Promise<number | undefined> {
-  const parents = (await runGit(repoPath, ['rev-list', '--parents', '-n', '1', sha])).trim().split(' ').slice(1);
-  if (parents.length < 2) return undefined;
-  const items = await Promise.all(parents.map(async (parent, index) => ({
-    label: `Parent ${index + 1}: ${parent.slice(0, 7)}`,
-    description: (await runGit(repoPath, ['log', '-1', '--format=%s', parent])).trim(),
-    mainline: index + 1,
-  })));
-  const pick = await vscode.window.showQuickPick(items, { title: `${verb} merge commit: choose the mainline parent` });
-  if (!pick) throw new CancelledError();
-  return pick.mainline;
-}
-
 async function savePatch(repoPath: string, name: string, text: string): Promise<void> {
   if (!text.trim()) throw new Error('There are no changes to put in a patch.');
   const target = await vscode.window.showSaveDialog({
@@ -591,8 +578,7 @@ export async function handleMessage(host: Host, message: WebviewToExtensionMessa
     case 'commit:cherryPick': {
       const { sha } = message.payload;
       await store.run(`Cherry-pick ${sha.slice(0, 7)}`, async () => {
-        const mainline = await chooseMainline(repoPath, sha, 'Cherry-pick');
-        await cherryPick(repoPath, sha, mainline);
+        await cherryPick(repoPath, sha);
       });
       return;
     }

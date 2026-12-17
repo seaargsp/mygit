@@ -149,7 +149,7 @@ Summary and description, author, committer when different, co-authors, full SHA,
 
 - Interactive rebase from a drag and drop, from a branch context menu or from "Interactive Rebase to here" on a commit.
 - Rows listed newest first, each with Pick, Reword, Squash or Drop (`P`, `R`, `S`, `D`). Rows reorder by dragging. Reword opens an editor for summary and description. Reset restores the original list.
-- Cherry-pick a single commit or a branch tip. Cherry-picking several commits opens the same editor.
+- Cherry-pick a single commit or a branch tip. A merge commit is applied against its first parent. Cherry-picking several commits opens the same editor.
 
 ### History rewriting
 

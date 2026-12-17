@@ -326,7 +326,7 @@ Items marked with a condition appear only when it holds. Separator groups are in
 | "Checkout this commit" | not HEAD | Detached HEAD (Section 13.7). |
 | "Create tag here" | | Lightweight tag, inline name. |
 | "Create annotated tag here" | | Name + message dialog. |
-| "Cherry pick commit" | not on current branch | `git cherry-pick <sha>` |
+| "Cherry pick commit" | not on current branch | `git cherry-pick <sha>` (`-m 1` for a merge commit) |
 | "Cherry pick [N] commits" | multi-selection | Opens interactive cherry-pick (Section 16). |
 | "Squash [N] commits" | contiguous range, ≥2, oldest has parent, no merges | Section 17.4 |
 | "Reset [branch] to this commit" ▸ Soft / Mixed / Hard | | Section 17.3 |
@@ -847,7 +847,7 @@ Section mapped from `/interactive-rebase/`, `/cherrypick/`.
 
 ### 17.1 Cherry-pick
 
-- Single: check out the target branch, right-click a commit → "Cherry pick commit" (`git cherry-pick <sha>`). Right-click a branch in Left Panel LOCAL → cherry-picks that branch's HEAD commit.
+- Single: check out the target branch, right-click a commit → "Cherry pick commit" (`git cherry-pick <sha>`). A merge commit is applied against its first parent (`git cherry-pick -m 1 <sha>`), with no parent prompt. Right-click a branch in Left Panel LOCAL → cherry-picks that branch's HEAD commit.
 - Multiple: ⌘/Ctrl+click or Shift+click commits → right-click → "Cherry pick [N] commits" → interactive view (Section 16) with Pick / Reword / Squash / Drop, reorder, Reset. Multi-commit cherry-pick is undoable.
 - Conflicts: conflict UI with continue / abort `[inferred]`.
 
