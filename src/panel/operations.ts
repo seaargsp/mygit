@@ -553,8 +553,7 @@ export async function handleMessage(host: Host, message: WebviewToExtensionMessa
     case 'commit:revert': {
       const { sha } = message.payload;
       await store.run(`Revert ${sha.slice(0, 7)}`, async () => {
-        const mainline = await chooseMainline(repoPath, sha, 'Revert');
-        await revertCommit(repoPath, sha, mainline);
+        await revertCommit(repoPath, sha);
       });
       return;
     }

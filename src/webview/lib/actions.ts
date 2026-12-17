@@ -273,8 +273,32 @@ export function visibilityItems(ctx: Ctx, ids: string[], label = ''): MenuItem[]
   const isSolo = ids.every(id => solo.includes(id));
   return [
     item(isHidden ? `Show${label}` : `Hide${label}`, () => send(ctx, 'refs:hide', { ids, hidden: !isHidden })),
-    item(isSolo ? `Unsolo${label}` : `Solo${label}`, () => send(ctx, 'refs:solo', { ids, solo: !isSolo })),
+    item(isSolo ? `Unsolo${label}` : `Solo${label}`, () => setSolo(ctx, ids, !isSolo)),
   ];
+}
+
+/**
+ * Tip commits of reference ids (`refs/heads/x`, `refs/remotes/r/x`, `remote:r`, `refs/tags/x`,
+ * `stash:<sha>`). A stash id names its own commit.
+ */
+export function refTips(state: ClientState, ids: string[]): string[] {
+  const tips: string[] = [];
+  for (const branch of state.branches.local) if (ids.includes(`refs/heads/${branch.name}`)) tips.push(branch.sha);
+  for (const group of state.branches.remote) {
+    const whole = ids.includes(`remote:${group.remoteName}`);
+    for (const branch of group.branches) {
+      if (whole || ids.includes(`refs/remotes/${group.remoteName}/${branch.name}`)) tips.push(branch.sha);
+    }
+  }
+  for (const tag of state.tags) if (ids.includes(`refs/tags/${tag.name}`)) tips.push(tag.sha);
+  for (const id of ids) if (id.startsWith('stash:')) tips.push(id.slice('stash:'.length));
+  return tips;
+}
+
+/** Solos or unsolos references. Soloing scrolls the graph to the newest soloed tip once it is redrawn. */
+export function setSolo(ctx: Ctx, ids: string[], solo: boolean): void {
+  if (solo) ctx.ui.revealOnNextLog(refTips(ctx.state, ids));
+  send(ctx, 'refs:solo', { ids, solo });
 }
 
 export function stashIds(state: ClientState): string[] {

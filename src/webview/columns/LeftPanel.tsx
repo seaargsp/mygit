@@ -6,7 +6,7 @@ import type { Ctx, DragRef } from '../lib/ui';
 import { branchNameError, getDragRef, isRefDrag, isRefPending, setDragRef } from '../lib/ui';
 import { Icon, type IconName } from '../lib/icons';
 import {
-  checkoutLocal, checkoutRemote, dropMenu, localBranchMenu, remoteBranchMenu, remoteDialog, remoteMenu, send, stashIds, stashMenu, tagMenu,
+  checkoutLocal, checkoutRemote, dropMenu, localBranchMenu, remoteBranchMenu, remoteDialog, remoteMenu, send, setSolo, stashIds, stashMenu, tagMenu,
   type DropTarget,
 } from '../lib/actions';
 import { usePersisted } from '../lib/persist';
@@ -143,7 +143,7 @@ export function LeftPanel({ ctx, filterRef, renaming, onRenameDone }: Props) {
     }
     if (soloActive) {
       return (
-        <button class="vis-btn vis-btn--dim" title={`Solo ${label}`} aria-label={`Solo ${label}`} onClick={event => { event.stopPropagation(); send(ctx, 'refs:solo', { ids: [id], solo: true }); }}>
+        <button class="vis-btn vis-btn--dim" title={`Solo ${label}`} aria-label={`Solo ${label}`} onClick={event => { event.stopPropagation(); setSolo(ctx, [id], true); }}>
           <Icon name="solo" size={12} />
         </button>
       );

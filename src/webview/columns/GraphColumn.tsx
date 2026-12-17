@@ -2,8 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import type { LaneCommit } from '../../git/graph';
 import type { ColumnId, ColumnPrefs } from '../../panel/messages';
 import type { MenuItem } from '../components/ContextMenu';
-import type { Ctx, DragRef, InlineRequest } from '../lib/ui';
-import { branchNameError, getDragRef, isRefDrag, isRefPending, setDragRef } from '../lib/ui';
+import type { Ctx, DragRef, InlineRequest, LogReveal } from '../lib/ui';
+import { branchNameError, getDragRef, isRefDrag, isRefPending, logRevealRow, setDragRef } from '../lib/ui';
 import { Icon } from '../lib/icons';
 import { avatarColor, fullDate, initials, parseRefs, relativeDate, shortSha, type ParsedRef } from '../lib/format';
 import {
@@ -24,6 +24,9 @@ type Props = {
   inline: InlineRequest | null;
   onInlineDone: () => void;
   reveal: { sha: string; nonce: number } | null;
+  /** Commits to scroll to once the commit log differs from `staleLog` (after solo redraws the graph). */
+  logReveal: LogReveal | null;
+  onLogRevealDone: () => void;
   wipLabel: string;
   setWipLabel: (label: string) => void;
   trace: TraceState | null;
@@ -96,7 +99,7 @@ function groupRefs(refs: ParsedRef[], showBranches: boolean, showTags: boolean):
   return [...groups.values()];
 }
 
-export function GraphColumn({ ctx, search, inline, onInlineDone, reveal, wipLabel, setWipLabel, trace, setTrace, marks, markScope }: Props) {
+export function GraphColumn({ ctx, search, inline, onInlineDone, reveal, logReveal, onLogRevealDone, wipLabel, setWipLabel, trace, setTrace, marks, markScope }: Props) {
   const { state, dispatch } = ctx;
   const { commitLog, selection, workingTreeStatus, head, repoPrefs, prefs } = state;
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -287,6 +290,15 @@ export function GraphColumn({ ctx, search, inline, onInlineDone, reveal, wipLabe
     scrollToRow(row, 'center');
     pendingReveal.current = null;
   }, [reveal?.nonce, rowIndex]);
+
+  // The log published after a solo change starts at the soloed tips: scroll to the topmost one.
+  useEffect(() => {
+    if (!logReveal) return;
+    const row = logRevealRow(logReveal, commitLog, rowIndex);
+    if (row === 'wait') return;
+    if (row !== null) scrollToRow(row, 'center');
+    onLogRevealDone();
+  }, [logReveal, rowIndex]);
 
   // A match below the loaded rows scrolls into view once the graph has been extended to it.
   const pendingScroll = useRef<string | null>(null);

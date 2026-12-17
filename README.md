@@ -80,7 +80,7 @@ The client refreshes on working tree changes and on changes under `.git`, so com
 - Stashes with their messages.
 - A filter bar across all references.
 - Sections collapse, resize, maximise on double-click and can be switched off from the header context menu. Collapsed sections, folders and remotes are remembered per repository.
-- Hide and Solo for branches, remotes, tags and stashes. Hidden refs and the commits only they reach drop out of the graph. While anything is soloed, only soloed refs and their history are drawn. Both are display state, stored per repository.
+- Hide and Solo for branches, remotes, tags and stashes. Hidden refs and the commits only they reach drop out of the graph. While anything is soloed, only soloed refs and their history are drawn; soloing a ref scrolls the graph to its tip. Both are display state, stored per repository.
 - Double-click a branch to check it out. Double-clicking a remote branch creates a local tracking branch or checks out the existing one.
 
 ### Drag and drop
@@ -155,7 +155,7 @@ Summary and description, author, committer when different, co-authors, full SHA,
 
 - Squash a run of consecutive commits. The commit panel then holds the combined messages for editing.
 - Drop a single commit.
-- Revert a commit. Reverting a merge commit asks for the mainline parent.
+- Revert a commit. A merge commit is reverted against its first parent: the new commit removes the changes the merge brought in.
 - Reset a branch to a commit: soft, mixed, or hard with confirmation.
 - When a rewrite leaves the local branch behind its remote, a banner offers Force Push. Force pushes use `--force-with-lease` and are always confirmed.
 

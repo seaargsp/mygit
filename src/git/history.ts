@@ -10,10 +10,16 @@ export type ResetMode = 'soft' | 'mixed' | 'hard';
 /** Continue commands must not open an editor: the prepared message is used as-is. */
 const NO_EDITOR = { GIT_EDITOR: 'true' };
 
-export async function revertCommit(repoPath: string, sha: string, mainline?: number): Promise<void> {
+/**
+ * Reverts a commit with a new commit. A merge commit is reverted against its first parent (the
+ * branch the merge was made on): the new commit removes the changes the merge brought in.
+ */
+export async function revertCommit(repoPath: string, sha: string): Promise<void> {
+  const rev = assertRev('commit', sha);
+  const parents = (await runGit(repoPath, ['rev-list', '--parents', '-n', '1', END, rev])).trim().split(' ').slice(1);
   const args = ['revert', '--no-edit'];
-  if (mainline) args.push('-m', String(mainline));
-  args.push(END, assertRev('commit', sha));
+  if (parents.length > 1) args.push('-m', '1');
+  args.push(END, rev);
   await runGit(repoPath, args);
 }
 

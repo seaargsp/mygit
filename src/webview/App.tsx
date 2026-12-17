@@ -3,7 +3,7 @@ import type { ClientState, WebviewAction, WebviewToExtensionMessage } from '../p
 import { DEFAULT_REPO_PREFS } from '../panel/messages';
 import { getVsCodeApi, onExtensionMessage } from './lib/vscodeApi';
 import { useSplit } from './lib/useSplit';
-import type { Ctx, InlineRequest, Ui } from './lib/ui';
+import type { Ctx, InlineRequest, LogReveal, Ui } from './lib/ui';
 import { ContextMenu, type MenuItem, type MenuRequest } from './components/ContextMenu';
 import { Dialog, type DialogRequest } from './components/Dialog';
 import { Toolbar } from './components/Toolbar';
@@ -155,6 +155,7 @@ export function App() {
   const [inline, setInline] = useState<InlineRequest | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [reveal, setReveal] = useState<{ sha: string; nonce: number } | null>(null);
+  const [logReveal, setLogReveal] = useState<LogReveal | null>(null);
   const [query, setQuery] = useState('');
   const [searchIndex, setSearchIndex] = useState(0);
   const [wipLabel, setWipLabel] = useState('');
@@ -199,6 +200,11 @@ export function App() {
       if (stateRef.current.view.kind !== 'graph') dispatch({ type: 'view:close', payload: NONE });
       dispatch({ type: 'graph:select', payload: { shas: [sha] } });
       setReveal({ sha, nonce: Date.now() });
+    },
+    revealOnNextLog(shas: string[]) {
+      if (shas.length === 0) return;
+      if (stateRef.current.view.kind !== 'graph') dispatch({ type: 'view:close', payload: NONE });
+      setLogReveal({ shas, staleLog: stateRef.current.commitLog });
     },
     startRename(branch: string) {
       if (leftCollapsedRef.current) {
@@ -407,6 +413,8 @@ export function App() {
           inline={inline}
           onInlineDone={() => setInline(null)}
           reveal={reveal}
+          logReveal={logReveal}
+          onLogRevealDone={() => setLogReveal(null)}
           wipLabel={wipLabel}
           setWipLabel={setWipLabel}
           trace={trace}

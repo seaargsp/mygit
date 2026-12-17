@@ -3,6 +3,16 @@ import type { MenuItem } from '../components/ContextMenu';
 import type { DialogRequest } from '../components/Dialog';
 import type { TraceMode } from './graphSets';
 
+/** Commits the graph scrolls to once its commit log is no longer `staleLog`. */
+export type LogReveal = { shas: string[]; staleLog: ClientState['commitLog'] };
+
+/** `'wait'` while the log is still `staleLog`; then the topmost row holding one of the shas, or null. */
+export function logRevealRow(reveal: LogReveal, commitLog: ClientState['commitLog'], rowIndex: Map<string, number>): number | null | 'wait' {
+  if (commitLog === reveal.staleLog) return 'wait';
+  const rows = reveal.shas.map(sha => rowIndex.get(sha)).filter((row): row is number => row !== undefined);
+  return rows.length > 0 ? Math.min(...rows) : null;
+}
+
 /** Inline name field on a graph row (branch or lightweight tag creation). */
 export type InlineRequest = { kind: 'branch' | 'tag'; sha: string };
 
@@ -14,6 +24,8 @@ export type Ui = {
   startInline(request: InlineRequest): void;
   /** Scrolls the graph to a commit and selects it. */
   revealCommit(sha: string): void;
+  /** Scrolls the graph to the topmost of `shas` once the commit log is next replaced. */
+  revealOnNextLog(shas: string[]): void;
   /** Left Panel inline rename of a local branch. */
   startRename(branch: string): void;
   /** Highlights the ancestors and/or descendants of a commit in the graph. */

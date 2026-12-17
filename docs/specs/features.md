@@ -228,7 +228,7 @@ Toolbar preferences:
 
 - Applies to branches, remotes, tags and stashes. Display only; repository data is unchanged.
 - Hide: hover an item and click the icon, or right-click → "Hide". Hidden items show a grey icon in the Left Panel; clicking the grey icon restores visibility. Commits reachable only from hidden refs are removed from the graph.
-- Solo: right-click → "Solo". Soloed items show an orange icon. While any item is soloed, only soloed refs and their history are drawn. Other refs show semi-opaque icons that can be toggled. A whole remote can be soloed.
+- Solo: right-click → "Solo". Soloed items show an orange icon. While any item is soloed, only soloed refs and their history are drawn. Other refs show semi-opaque icons that can be toggled. A whole remote can be soloed. Soloing scrolls the graph to the topmost tip of the soloed refs.
 - Solo persists until disabled (right-click → "Unsolo" `[inferred label]`).
 - Bulk actions from section headers: show/hide all items of the section.
 - Stash-specific: "Hide all stashes" / "Show all stashes" from the stash node context menu.
@@ -330,7 +330,7 @@ Items marked with a condition appear only when it holds. Separator groups are in
 | "Cherry pick [N] commits" | multi-selection | Opens interactive cherry-pick (Section 16). |
 | "Squash [N] commits" | contiguous range, ≥2, oldest has parent, no merges | Section 17.4 |
 | "Reset [branch] to this commit" ▸ Soft / Mixed / Hard | | Section 17.3 |
-| "Revert commit" | | `git revert <sha>` |
+| "Revert commit" | | `git revert <sha>` (`-m 1` for a merge commit) |
 | "Rebase onto this commit" | no branches attached to the commit | Replays current branch onto it. |
 | "Rebase [N] commits onto [branch]" | (on branch label) range or pivot selection | Section 15.2 |
 | "Interactive Rebase [branch] to here" | commit is an ancestor of HEAD | Section 16 |
@@ -853,7 +853,7 @@ Section mapped from `/interactive-rebase/`, `/cherrypick/`.
 
 ### 17.2 Revert
 
-Right-click a commit → "Revert commit". Creates a new commit reversing it (`git revert`). Safe for published history. Merge commits require selecting the mainline parent `[inferred]`.
+Right-click a commit → "Revert commit". Creates a new commit reversing it (`git revert`). Safe for published history. A merge commit is reverted against its first parent (`git revert -m 1 <sha>`): the new commit removes the changes the merge brought in, with no parent prompt.
 
 ### 17.3 Reset
 
